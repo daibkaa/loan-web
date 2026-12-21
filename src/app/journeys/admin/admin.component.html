@@ -1,0 +1,362 @@
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Hệ thống nội bộ</p>
+    <h1>Quản trị tài khoản & vận hành</h1>
+  </div>
+  @if (tab() === 'users') {
+    <button class="btn btn-primary" type="button" (click)="openCreate()">
+      <app-icon name="userPlus" [size]="17" />Tạo tài khoản
+    </button>
+  }
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Mục quản trị">
+  @for (t of tabs; track t.id) {
+    <button type="button" role="tab" [attr.aria-selected]="tab() === t.id"
+            (click)="t.id === 'roleChanges' ? selectRoleChangesTab() : selectTab(t.id)">
+      <span>{{ t.label }}</span>
+    </button>
+  }
+</nav>
+
+@if (tab() === 'users') {
+  <section class="card">
+    <div class="toolbar">
+      <form class="inline-field" (ngSubmit)="loadUsers(0)">
+        <label class="sr-only" for="u-search">Tìm kiếm tài khoản</label>
+        <div class="search-wrap">
+          <span class="search-ic" aria-hidden="true"><app-icon name="search" [size]="15" /></span>
+          <input
+            id="u-search"
+            name="search"
+            [(ngModel)]="search"
+            placeholder="Tìm username, email, họ tên…"
+            maxlength="100"
+          />
+          @if (search) {
+            <button class="search-clear" type="button" (click)="clearSearch()" aria-label="Xóa từ khóa">
+              <app-icon name="x" [size]="14" />
+            </button>
+          }
+        </div>
+        <button class="btn" type="submit" [disabled]="loading()">Tìm</button>
+      </form>
+      <span class="spacer"></span>
+      @if (usersData(); as d) {
+        <span class="count">{{ d.page.totalElements }} tài khoản</span>
+      }
+      <button class="btn btn-ghost" type="button" (click)="loadUsers(page)" [disabled]="loading()">
+        <app-icon name="refresh" [size]="15" />Làm mới
+      </button>
+    </div>
+
+    @if (loadError(); as e) {
+      <div class="card-pad">
+        @if (!e.handledGlobally) { <app-error-alert [error]="e" /> }
+        @else { <p class="muted">Không tải được danh sách tài khoản.</p> }
+        <button class="btn" type="button" (click)="loadUsers(page)"><app-icon name="refresh" [size]="17" />Thử lại</button>
+      </div>
+    } @else if (loading() && !usersData()) {
+      <div class="skeleton-list" aria-busy="true" aria-label="Đang tải danh sách tài khoản">
+        @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton-row"></div> }
+      </div>
+    } @else if (usersData(); as d) {
+      @if (d.items.length === 0) {
+        <div class="empty">
+          <app-icon name="shield" [size]="38" />
+          <h2>{{ search.trim() ? 'Không tìm thấy tài khoản phù hợp' : 'Chưa có tài khoản nào' }}</h2>
+          <p class="muted">
+            {{ search.trim() ? 'Thử xóa bộ lọc tìm kiếm hoặc kiểm tra lại từ khóa.' : 'Bấm “Tạo tài khoản” để cấp tài khoản mới trên Keycloak.' }}
+          </p>
+          @if (search.trim()) {
+            <button class="btn" type="button" (click)="clearSearch()">Xóa bộ lọc</button>
+          } @else {
+            <button class="btn btn-primary" type="button" (click)="openCreate()">Tạo tài khoản</button>
+          }
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Tài khoản</th>
+                <th scope="col">Email</th>
+                <th scope="col">Mã người dùng</th>
+                <th scope="col">Vai trò</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col" class="shrink"><span class="sr-only">Thao tác</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of d.items; track u.userId) {
+                <tr>
+                  <td>
+                    <span class="strong">{{ u.username }}</span>
+                    @if (u.fullName) { <span class="sub">{{ u.fullName }}</span> }
+                  </td>
+                  <td>{{ u.email }}</td>
+                  <td><span class="id-cell" [title]="u.userId">{{ u.userId | shortId }}</span></td>
+                  <td>
+                    <div class="role-list">
+                      @for (r of u.roles; track r) {
+                        <span class="role-tag" [attr.data-role]="r">{{ roleLabel[r] }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge" [attr.data-on]="u.enabled">{{ u.enabled ? 'Hoạt động' : 'Vô hiệu' }}</span>
+                  </td>
+                  <td class="shrink">
+                    <div class="row-actions">
+                      <button type="button" class="btn btn-sm" (click)="openRoles(u)" [disabled]="busyUserId() === u.userId">
+                        <app-icon name="shield" [size]="14" />Phân quyền
+                      </button>
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="openRoleLog(u)" title="Xem nhật ký phân quyền của tài khoản này">
+                        Nhật ký
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [class.btn-danger-outline]="u.enabled"
+                        [class.btn-primary]="!u.enabled"
+                        [disabled]="busyUserId() === u.userId"
+                        (click)="requestStatusChange(u)"
+                      >
+                        @if (busyUserId() === u.userId) { <span class="spinner" aria-hidden="true"></span> }
+                        {{ u.enabled ? 'Vô hiệu hóa' : 'Kích hoạt' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pager [page]="d.page.page" [size]="size" [total]="d.page.totalElements" [disabled]="loading()" (pageChange)="loadUsers($event)" />
+      }
+    }
+  </section>
+} @else if (tab() === 'loans') {
+  <app-admin-loans-tab />
+} @else if (tab() === 'deadLetters') {
+  <app-admin-dead-letters-tab />
+} @else if (tab() === 'roleChanges') {
+  <app-admin-role-changes-tab [initialUserId]="roleLogUserId()" />
+}
+
+<!-- Modal tao tai khoan moi -->
+<dialog #createDialog class="modal" aria-labelledby="create-modal-title" (cancel)="$event.preventDefault(); closeCreate()" (click)="onBackdropClick($event)">
+  <div class="modal-head">
+    <div>
+      <h2 id="create-modal-title">Tạo tài khoản mới</h2>
+      <p class="subtitle">Tạo đồng thời trên Keycloak và hồ sơ Customer Service nếu có vai trò Khách hàng.</p>
+    </div>
+    <button class="modal-close" type="button" (click)="closeCreate()" [disabled]="creating()" aria-label="Đóng hộp thoại">
+      <app-icon name="x" [size]="18" />
+    </button>
+  </div>
+
+  <form [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+    <div class="modal-body">
+      @if (createError(); as e) {
+        <app-error-alert [error]="e" [fieldLabels]="fieldLabels" />
+      }
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="u-username">Tên đăng nhập <span class="req">*</span></label>
+          <input
+            id="u-username"
+            formControlName="username"
+            autocomplete="off"
+            placeholder="vd: nguyen.van.a"
+            [attr.aria-invalid]="bad('username')"
+            aria-describedby="u-username-hint u-username-err"
+          />
+          <span id="u-username-hint" class="hint">3–50 ký tự: a-z, 0-9, dấu . _ -</span>
+          @if (bad('username')) { <span id="u-username-err" class="field-err">{{ msg('username') }}</span> }
+        </div>
+
+        <div class="field">
+          <label for="u-fullname">Họ tên <span class="req">*</span></label>
+          <input
+            id="u-fullname"
+            formControlName="fullName"
+            maxlength="200"
+            placeholder="Nguyễn Văn A"
+            [attr.aria-invalid]="bad('fullName')"
+            aria-describedby="u-fullname-err"
+          />
+          @if (bad('fullName')) { <span id="u-fullname-err" class="field-err">{{ msg('fullName') }}</span> }
+        </div>
+
+        <div class="field">
+          <label for="u-email">Email <span class="req">*</span></label>
+          <input
+            id="u-email"
+            type="email"
+            formControlName="email"
+            placeholder="user@abbank.vn"
+            [attr.aria-invalid]="bad('email')"
+            aria-describedby="u-email-err"
+          />
+          @if (bad('email')) { <span id="u-email-err" class="field-err">{{ msg('email') }}</span> }
+        </div>
+
+        <div class="field">
+          <label for="u-phone">Số điện thoại</label>
+          <input
+            id="u-phone"
+            formControlName="phone"
+            inputmode="numeric"
+            placeholder="0901234567"
+            [attr.aria-invalid]="bad('phone')"
+            aria-describedby="u-phone-hint u-phone-err"
+          />
+          <span id="u-phone-hint" class="hint">10 số, bắt đầu bằng 0 (bắt buộc duy nhất nếu là Khách hàng)</span>
+          @if (bad('phone')) { <span id="u-phone-err" class="field-err">{{ msg('phone') }}</span> }
+        </div>
+
+        <div class="field">
+          <label for="u-pass">Mật khẩu ban đầu <span class="req">*</span></label>
+          <div class="pass-wrap">
+            <input
+              id="u-pass"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="initialPassword"
+              autocomplete="new-password"
+              [attr.aria-invalid]="bad('initialPassword')"
+              aria-describedby="u-pass-hint u-pass-err"
+            />
+            <button
+              type="button"
+              class="pass-toggle"
+              (click)="togglePassword()"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="showPassword() ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+            >
+              <app-icon [name]="showPassword() ? 'eyeOff' : 'eye'" [size]="17" />
+            </button>
+          </div>
+          <span id="u-pass-hint" class="hint">Tối thiểu 8 ký tự, người dùng phải đổi khi đăng nhập lần đầu</span>
+          @if (bad('initialPassword')) { <span id="u-pass-err" class="field-err">{{ msg('initialPassword') }}</span> }
+        </div>
+
+        <div class="field">
+          <span id="u-roles-label" class="field-label">Vai trò <span class="req">*</span></span>
+          <div class="chips" role="group" aria-labelledby="u-roles-label">
+            @for (r of roles; track r) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="selectedRoles().includes(r)"
+                (click)="toggleFormRole(r)"
+              >
+                {{ roleLabel[r] }}
+              </button>
+            }
+          </div>
+          @if (submitted() && selectedRoles().length === 0) {
+            <span class="field-err">Chọn ít nhất một vai trò.</span>
+          } @else if (roleConflict()) {
+            <span class="field-err">Không thể chọn đồng thời Quản trị và Cán bộ (BR-07).</span>
+          } @else {
+            <span class="hint">ADMIN và OFFICER tách biệt theo quy tắc phân quyền BR-07.</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn" (click)="closeCreate()" [disabled]="creating()">Hủy</button>
+      <button type="submit" class="btn btn-primary" [disabled]="creating()">
+        @if (creating()) { <span class="spinner" aria-hidden="true"></span>Đang tạo… }
+        @else { Tạo tài khoản }
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialog phan quyen: moi lan bam la mot lenh cap / thu hoi, ghi role_change_log -->
+<dialog #rolesDialog class="modal modal-sm" aria-labelledby="roles-title" (cancel)="$event.preventDefault(); closeRoles()" (click)="onRolesBackdropClick($event)">
+  @if (rolesTarget(); as u) {
+    <div class="modal-head">
+      <div>
+        <h2 id="roles-title">Phân quyền</h2>
+        <p class="subtitle">Tài khoản <span class="mono strong">{{ u.username }}</span></p>
+      </div>
+      <button class="modal-close" type="button" (click)="closeRoles()" [disabled]="!!roleBusy()" aria-label="Đóng hộp thoại">
+        <app-icon name="x" [size]="18" />
+      </button>
+    </div>
+    <div class="modal-body">
+      <span id="roles-group" class="field-label">Bấm để cấp hoặc thu hồi vai trò</span>
+      <div class="chips" role="group" aria-labelledby="roles-group">
+        @for (r of roles; track r) {
+          <button type="button" class="chip" [attr.aria-pressed]="u.roles.includes(r)"
+                  [disabled]="!!roleBusy() || !!blockedBy(u, r)" (click)="toggleUserRole(r)">
+            @if (roleBusy() === r) { <span class="spinner" aria-hidden="true"></span> }
+            {{ roleLabel[r] }}
+          </button>
+        }
+      </div>
+      @for (r of roles; track r) {
+        @if (blockedBy(u, r); as other) {
+          <p class="hint">Không cấp được {{ roleLabel[r] }} khi đang là {{ roleLabel[other] }} (BR-07) — thu hồi {{ roleLabel[other] }} trước.</p>
+        }
+      }
+      @if (u.roles.includes('CUSTOMER')) {
+        <p class="hint">Thu hồi Khách hàng sẽ vô hiệu hồ sơ ở Customer Service; khách không gửi được hồ sơ vay mới.</p>
+      }
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" (click)="closeRoles()" [disabled]="!!roleBusy()">Đóng</button>
+    </div>
+  }
+</dialog>
+
+<!-- Dialog xac nhan vo hieu hoa tai khoan -->
+<dialog
+  #disableDialog
+  class="modal modal-sm"
+  role="alertdialog"
+  aria-labelledby="disable-title"
+  aria-describedby="disable-desc"
+  (cancel)="$event.preventDefault(); cancelDisable()"
+  (click)="onDisableBackdropClick($event)"
+>
+  @if (confirmDisable(); as target) {
+    <div class="modal-head">
+      <div class="confirm-head">
+        <span class="danger-ic" aria-hidden="true"><app-icon name="alert" [size]="20" /></span>
+        <div>
+          <h2 id="disable-title">Vô hiệu hóa tài khoản?</h2>
+          <p class="subtitle">Tài khoản <span class="mono strong">{{ target.username }}</span> ({{ target.email }})</p>
+        </div>
+      </div>
+      <button
+        class="modal-close"
+        type="button"
+        (click)="cancelDisable()"
+        [disabled]="busyUserId() === target.userId"
+        aria-label="Đóng hộp thoại"
+      >
+        <app-icon name="x" [size]="18" />
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p id="disable-desc" class="confirm-desc">
+        Người dùng sẽ bị khóa đăng nhập trên Keycloak ngay lập tức@if (target.roles.includes('CUSTOMER')) { <span> và chuyển trạng thái vô hiệu hóa tại Customer Service</span> }. Bạn có thể kích hoạt lại sau.
+      </p>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn" (click)="cancelDisable()" [disabled]="busyUserId() === target.userId">Hủy</button>
+      <button type="button" class="btn btn-danger" (click)="confirmDisableUser()" [disabled]="busyUserId() === target.userId">
+        @if (busyUserId() === target.userId) { <span class="spinner" aria-hidden="true"></span>Đang xử lý… }
+        @else { Xác nhận vô hiệu hóa }
+      </button>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,37 @@
+/* Man quan tri: tab + danh sach nguoi dung + modal tao tai khoan */
+.tabs { display: flex; gap: var(--s-1); border-bottom: 1px solid var(--c-border); margin-bottom: var(--s-4); overflow-x: auto; }
+.tabs button {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 44px; padding: 0 var(--s-4); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  background: none; font: 500 14px/1 var(--font); color: var(--c-text-2); cursor: pointer; white-space: nowrap;
+  transition: color var(--t-fast), border-color var(--t-fast);
+}
+.tabs button:hover { color: var(--c-text); }
+.tabs button[aria-selected='true'] { color: var(--c-primary); border-bottom-color: var(--c-primary); font-weight: 600; }
+
+.role-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.confirm-head { display: flex; align-items: flex-start; gap: var(--s-3); }
+.danger-ic { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--c-danger-soft); color: var(--c-danger); border: 1px solid var(--c-danger-border); }
+.confirm-desc { margin: 0; font-size: 14px; color: var(--c-text-2); line-height: 1.55; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+.chip {
+  min-height: 32px; padding: 5px 12px;
+  border: 1px solid var(--c-border-strong); border-radius: var(--r-pill);
+  background: var(--c-surface); font: 500 13px/1.2 var(--font); color: var(--c-text-2);
+  cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
+}
+.chip:hover:not(:disabled) { border-color: var(--c-primary); color: var(--c-primary); }
+.chip:active:not(:disabled) { transform: translateY(1px); }
+.chip[aria-pressed='true'] { background: var(--c-primary-soft); border-color: var(--c-primary); color: var(--c-primary); font-weight: 600; }
+.chip[aria-pressed='true']::before { content: '✓ '; }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 var(--s-4); }
+.modal-close { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-text-3); cursor: pointer; flex-shrink: 0; }
+.modal-close:hover:not(:disabled) { background: var(--c-surface-2); color: var(--c-text); }
+
+.pass-wrap { position: relative; display: flex; align-items: center; }
+.pass-wrap input { padding-right: 42px; }
+.pass-toggle { position: absolute; right: 4px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-text-3); cursor: pointer; }
+.pass-toggle:hover { background: var(--c-surface-2); color: var(--c-text); }
+

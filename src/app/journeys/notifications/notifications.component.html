@@ -1,0 +1,64 @@
+<header class="page-head">
+  <div><h1>Thông báo</h1><p class="subtitle">Kết quả xét duyệt và giải ngân hồ sơ của bạn.</p></div>
+  @if (data(); as d) {
+    @if (hasUnread(d)) {
+      <button class="btn" (click)="markAllOnPage()" [disabled]="busy()"><app-icon name="check" [size]="18" />Đánh dấu tất cả đã đọc</button>
+    }
+  }
+</header>
+
+<section class="card">
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Lọc thông báo">
+      <button type="button" [attr.aria-pressed]="!unreadOnly" (click)="setFilter(false)">Tất cả</button>
+      <button type="button" [attr.aria-pressed]="unreadOnly" (click)="setFilter(true)">
+        Chưa đọc @if (api.unread()) { <span class="pill">{{ api.unread() }}</span> }
+      </button>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn" (click)="load(page)" [disabled]="loading()"><app-icon name="refresh" [size]="16" />Làm mới</button>
+  </div>
+
+  @if (error(); as e) {
+    <div class="card-pad">
+      @if (!e.handledGlobally) { <app-error-alert [error]="e" /> } @else { <p class="muted">Không tải được thông báo.</p> }
+      <button class="btn" (click)="load(page)"><app-icon name="refresh" [size]="18" />Thử lại</button>
+    </div>
+  } @else if (loading() && !data()) {
+    <div class="skeleton-list" aria-busy="true" aria-label="Đang tải">@for (i of [1, 2, 3]; track i) { <div class="skeleton-row tall-sm"></div> }</div>
+  } @else if (data(); as d) {
+    @if (d.items.length === 0) {
+      <div class="empty">
+        <app-icon name="bell" [size]="40" />
+        <h2>{{ unreadOnly ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào' }}</h2>
+        <p class="muted">Khi hồ sơ có kết quả xét duyệt hoặc giải ngân, thông báo sẽ hiện ở đây.</p>
+      </div>
+    } @else {
+      <ul class="feed">
+        @for (n of d.items; track n.notificationId) {
+          <li [class.unread]="!n.readAt" [attr.data-tone]="meta[n.type].tone">
+            <span class="ic" aria-hidden="true"><app-icon [name]="meta[n.type].icon" [size]="18" /></span>
+            <div class="body">
+              <div class="top">
+                <p class="title">
+                  {{ meta[n.type].title }}
+                  @if (!n.readAt) { <span class="unread-tag">Mới</span> }
+                </p>
+                <time [attr.datetime]="n.createdAt" [title]="n.createdAt | date: 'dd/MM/yyyy HH:mm:ss'">{{ n.createdAt | timeAgo }}</time>
+              </div>
+              <p class="content">{{ n.content }}</p>
+              <div class="meta">
+                <!-- unslop-anything-ignore clickable-div -->
+                <a [routerLink]="['/loans', n.loanId]" (click)="markRead(n)" [title]="n.loanId">Xem hồ sơ <span class="id-cell">{{ n.loanId | shortId }}</span></a>
+                @if (!n.readAt) {
+                  <button class="link" type="button" (click)="markRead(n)">Đánh dấu đã đọc</button>
+                }
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+      <app-pager [page]="d.page.page" [size]="size" [total]="d.page.totalElements" [disabled]="loading()" (pageChange)="load($event)" />
+    }
+  }
+</section>

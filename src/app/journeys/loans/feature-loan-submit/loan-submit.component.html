@@ -1,0 +1,54 @@
+<a class="back" routerLink="/loans"><app-icon name="back" [size]="18" />Hồ sơ của tôi</a>
+<header class="page-head">
+  <div>
+    <h1>Gửi hồ sơ vay</h1>
+    <p class="subtitle">Các trường có dấu <span class="req">*</span> là bắt buộc. Mỗi khách hàng chỉ có một hồ sơ đang xử lý.</p>
+  </div>
+</header>
+
+<section class="card card-pad form-card">
+  @if (error(); as e) { @if (!e.handledGlobally) { <div #summary><app-error-alert [error]="e" [fieldLabels]="labels" /></div> } }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset>
+      <legend>Khoản vay</legend>
+      <div class="grid-2">
+        <div class="field">
+          <label for="amount">Số tiền vay (VND) <span class="req">*</span></label>
+          <input id="amount" type="number" inputmode="numeric" formControlName="amount" [attr.aria-invalid]="bad('amount')" aria-describedby="amount-hint amount-err" />
+          <small id="amount-hint" class="hint">{{ form.controls.amount.value | number }} VND · từ 10 triệu đến 2 tỷ</small>
+          @if (bad('amount')) { <small id="amount-err" class="field-err">{{ msg('amount') }}</small> }
+        </div>
+        <div class="field">
+          <label for="termMonths">Kỳ hạn (tháng) <span class="req">*</span></label>
+          <input id="termMonths" type="number" inputmode="numeric" formControlName="termMonths" [attr.aria-invalid]="bad('termMonths')" aria-describedby="term-hint term-err" />
+          <small id="term-hint" class="hint">Từ 6 đến 60 tháng</small>
+          @if (bad('termMonths')) { <small id="term-err" class="field-err">{{ msg('termMonths') }}</small> }
+        </div>
+      </div>
+      <div class="field">
+        <label for="purpose">Mục đích vay <span class="req">*</span></label>
+        <textarea id="purpose" rows="3" formControlName="purpose" [attr.aria-invalid]="bad('purpose')" aria-describedby="purpose-hint purpose-err" placeholder="Ví dụ: Mua xe máy để đi làm"></textarea>
+        <small id="purpose-hint" class="hint">{{ form.controls.purpose.value.length }}/500 ký tự, tối thiểu 10</small>
+        @if (bad('purpose')) { <small id="purpose-err" class="field-err">{{ msg('purpose') }}</small> }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tài chính</legend>
+      <div class="field">
+        <label for="income">Thu nhập hàng tháng (VND) <span class="req">*</span></label>
+        <input id="income" type="number" inputmode="numeric" formControlName="declaredMonthlyIncome" [attr.aria-invalid]="bad('declaredMonthlyIncome')" aria-describedby="income-hint income-err" />
+        <small id="income-hint" class="hint">{{ form.controls.declaredMonthlyIncome.value | number }} VND · từ 5 triệu đến 500 triệu</small>
+        @if (bad('declaredMonthlyIncome')) { <small id="income-err" class="field-err">{{ msg('declaredMonthlyIncome') }}</small> }
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <a class="btn" routerLink="/loans">Hủy</a>
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        @if (busy()) { <span class="spinner" aria-hidden="true"></span>Đang gửi... } @else { Gửi hồ sơ }
+      </button>
+    </div>
+  </form>
+</section>

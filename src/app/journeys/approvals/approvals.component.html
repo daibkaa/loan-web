@@ -1,0 +1,105 @@
+<header class="page-head"><div><h1>Hàng chờ duyệt</h1><p class="subtitle">Hồ sơ đã chấm điểm, chờ cán bộ quyết định. Hồ sơ chờ lâu nhất ở trên.</p></div></header>
+
+<section class="card">
+  <div class="toolbar">
+    <label class="inline-field">
+      <span>Khung điểm</span>
+      <select [(ngModel)]="band" (ngModelChange)="load(0)">
+        <option [ngValue]="undefined">Tất cả</option>
+        @for (b of bands; track b) { <option [ngValue]="b">{{ bandLabel[b] }}</option> }
+      </select>
+    </label>
+    <span class="spacer"></span>
+    @if (data(); as d) { <span class="count">{{ d.page.totalElements }} hồ sơ đang chờ</span> }
+    <button class="btn" (click)="load(page)" [disabled]="loading()"><app-icon name="refresh" [size]="16" />Làm mới</button>
+  </div>
+
+  @if (error(); as e) {
+    <div class="card-pad">
+      @if (!e.handledGlobally) { <app-error-alert [error]="e" /> } @else { <p class="muted">Không tải được hàng chờ.</p> }
+      <button class="btn" (click)="load(page)"><app-icon name="refresh" [size]="18" />Thử lại</button>
+    </div>
+  } @else if (loading() && !data()) {
+    <div class="skeleton-list" aria-busy="true" aria-label="Đang tải">@for (i of [1, 2, 3, 4]; track i) { <div class="skeleton-row"></div> }</div>
+  } @else if (data(); as d) {
+    @if (d.items.length === 0) {
+      <div class="empty">
+        <app-icon name="inbox" [size]="40" />
+        <h2>{{ band ? 'Không có hồ sơ ở khung điểm này' : 'Hàng chờ trống' }}</h2>
+        <p class="muted">Hồ sơ mới sẽ xuất hiện ở đây sau khi được chấm điểm.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th scope="col">Hồ sơ</th>
+            <th scope="col" class="num">Khoản vay</th>
+            <th scope="col" class="num">Thu nhập / tháng</th>
+            <th scope="col">Mục đích</th>
+            <th scope="col">Đánh giá</th>
+            <th scope="col">Chờ</th>
+            <th scope="col" class="shrink"><span class="sr-only">Quyết định</span></th>
+          </tr></thead>
+          <tbody>
+            @for (it of d.items; track it.loanId) {
+              <tr [class.selected]="pending()?.loanId === it.loanId">
+                <td><span class="id-cell" [title]="it.loanId">{{ it.loanId | shortId }}</span><span class="sub">KH {{ it.customerId }}</span></td>
+                <td class="num"><span class="strong">{{ it.amount | number }}</span><span class="sub">{{ it.termMonths }} tháng</span></td>
+                <td class="num">{{ it.declaredMonthlyIncome | number }}</td>
+                <td><span class="clamp-2" [title]="it.purpose">{{ it.purpose }}</span></td>
+                <td><span class="score"><b>{{ it.score }}</b><span class="badge" [attr.data-band]="it.band">{{ bandLabel[it.band] }}</span></span></td>
+                <td class="nowrap" [title]="it.queuedAt | date: 'dd/MM/yyyy HH:mm'">{{ it.queuedAt | timeAgo }}<span class="sub">{{ it.queuedAt | date: 'dd/MM HH:mm' }}</span></td>
+                <td class="shrink">
+                  <div class="row-actions">
+                    <button class="btn btn-danger-outline" (click)="open(it, 'REJECTED')" [disabled]="submitting()" [attr.aria-label]="'Từ chối ' + it.loanId">Từ chối</button>
+                    <button class="btn btn-primary" (click)="open(it, 'APPROVED')" [disabled]="submitting()" [attr.aria-label]="'Duyệt ' + it.loanId"><app-icon name="check" [size]="16" />Duyệt</button>
+                  </div>
+                </td>
+              </tr>
+              @if (pending(); as p) {
+                @if (p.loanId === it.loanId) {
+                  <tr class="decide"><td colspan="7">
+                    <div class="decide-box" [class.reject]="p.decision === 'REJECTED'">
+                      <div>
+                        <h3>{{ p.decision === 'APPROVED' ? 'Phê duyệt hồ sơ' : 'Từ chối hồ sơ' }}</h3>
+                        <span class="id-cell">{{ it.loanId }}</span>
+                        <dl class="facts">
+                          <dt>Số tiền</dt><dd>{{ it.amount | number }} VND</dd>
+                          <dt>Kỳ hạn</dt><dd>{{ it.termMonths }} tháng</dd>
+                          <dt>Thu nhập</dt><dd>{{ it.declaredMonthlyIncome | vndShort }} / tháng</dd>
+                          <dt>Điểm</dt><dd>{{ it.score }} · {{ bandLabel[it.band] }}</dd>
+                        </dl>
+                      </div>
+                      <form class="decide-form" (ngSubmit)="submit()">
+                        @if (p.decision === 'REJECTED') {
+                          <label for="reason-{{ it.loanId }}">Lý do từ chối <span class="req">*</span></label>
+                          <textarea id="reason-{{ it.loanId }}" name="reason" [(ngModel)]="p.reason" maxlength="500" required
+                            placeholder="Ví dụ: Thu nhập khai báo không đủ để trả nợ hàng tháng" aria-describedby="reason-hint-{{ it.loanId }}"></textarea>
+                          <span class="hint" id="reason-hint-{{ it.loanId }}">Từ 10 đến 500 ký tự, khách hàng sẽ thấy nội dung này · {{ p.reason.trim().length }}/500</span>
+                        } @else {
+                          <p>Khách hàng sẽ được thông báo và hồ sơ chuyển sang giải ngân.</p>
+                        }
+                        @if (decideError(); as e) { <app-error-alert [error]="e" [fieldLabels]="fieldLabels" /> }
+                        <div class="foot">
+                          <span class="warn">Quyết định không thể thay đổi sau khi xác nhận.</span>
+                          <div class="row-actions">
+                            <button type="button" class="btn" (click)="cancel()" [disabled]="submitting()">Hủy</button>
+                            <button type="submit" class="btn" [class.btn-primary]="p.decision === 'APPROVED'" [class.btn-danger]="p.decision === 'REJECTED'" [disabled]="submitting() || !reasonValid(p)">
+                              @if (submitting()) { <span class="spinner" aria-hidden="true"></span> }
+                              {{ p.decision === 'APPROVED' ? 'Xác nhận duyệt' : 'Xác nhận từ chối' }}
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </td></tr>
+                }
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="d.page.page" [size]="size" [total]="d.page.totalElements" [disabled]="loading()" (pageChange)="load($event)" />
+    }
+  }
+</section>

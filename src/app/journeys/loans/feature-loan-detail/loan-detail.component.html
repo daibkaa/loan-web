@@ -1,0 +1,71 @@
+<a class="back" routerLink="/loans" [queryParams]="api.lastListQuery()"><app-icon name="back" [size]="18" />Hồ sơ của tôi</a>
+@if (error(); as e) {
+  @if (!e.handledGlobally) { <app-error-alert [error]="e" /> }
+  @else if (!loan()) { <div class="card empty"><p>Không tải được hồ sơ.</p><button class="btn" (click)="load()"><app-icon name="refresh" [size]="18" />Thử lại</button></div> }
+}
+
+@if (loan(); as l) {
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Hồ sơ vay</p>
+      <h1 class="mono id">{{ l.loanId }}</h1>
+      <app-status-badge [status]="l.status" />
+    </div>
+    <div class="head-actions">
+      <button class="btn" type="button" (click)="load()" [disabled]="loading()">@if (loading()) { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="refresh" [size]="18" /> }Làm mới</button>
+      @if (cancellable(l)) {
+        <button *hasPermission="'canCancelLoan'" class="btn btn-danger-outline" type="button" (click)="confirming.set(true)" [disabled]="busy()">Hủy hồ sơ</button>
+      }
+    </div>
+  </header>
+
+  @if (confirming()) {
+    <div class="confirm" role="alertdialog" aria-labelledby="cf-title" aria-describedby="cf-desc">
+      <div>
+        <p id="cf-title" class="confirm-title">Hủy hồ sơ này?</p>
+        <p id="cf-desc" class="muted">Thao tác không hoàn tác được. Nếu hồ sơ vừa được đánh giá xong, hệ thống sẽ từ chối yêu cầu hủy.</p>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn" type="button" (click)="confirming.set(false)">Giữ hồ sơ</button>
+        <button class="btn btn-danger" type="button" (click)="cancel()" [disabled]="busy()">
+          @if (busy()) { <span class="spinner" aria-hidden="true"></span> } Xác nhận hủy</button>
+      </div>
+    </div>
+  }
+
+  @if (l.rejectionReason) {
+    <div class="note note-danger"><b>Lý do từ chối:</b> {{ l.rejectionReason }}</div>
+  }
+  @if (l.failureReason) {
+    <div class="note note-danger"><b>Lý do thất bại:</b> {{ failure[l.failureReason] }}</div>
+  }
+
+  <div class="detail-grid">
+    <section class="card card-pad">
+      <h2>Thông tin khoản vay</h2>
+      <dl class="kv">
+        <div><dt>Số tiền</dt><dd class="amount">{{ l.amount | number }} <span>{{ l.currency }}</span></dd></div>
+        <div><dt>Kỳ hạn</dt><dd>{{ l.termMonths }} tháng</dd></div>
+        <div><dt>Thu nhập khai báo</dt><dd>{{ l.declaredMonthlyIncome | number }} VND</dd></div>
+        <div><dt>Giải ngân</dt><dd>{{ disb[l.disbursementStatus] }}</dd></div>
+        <div class="wide"><dt>Mục đích</dt><dd>{{ l.purpose }}</dd></div>
+        <div><dt>Ngày gửi</dt><dd>{{ l.createdAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+        <div><dt>Cập nhật</dt><dd>{{ l.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="card card-pad">
+      <h2>Lịch sử trạng thái</h2>
+      <ol class="timeline">
+        @for (h of l.history; track $index; let last = $last) {
+          <li [class.current]="last">
+            <span class="tl-step" aria-hidden="true">{{ $index + 1 }}</span>
+            <div><b>{{ label[h.status] }}</b><time>{{ h.at | date: 'dd/MM/yyyy HH:mm:ss' }}</time></div>
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else if (!error()) {
+  <div class="skeleton-list" aria-busy="true" aria-label="Đang tải"><div class="skeleton-row tall"></div><div class="skeleton-row tall"></div></div>
+}

@@ -1,0 +1,6 @@
+<section class="card empty">
+  <app-icon name="lock" [size]="40" />
+  <h1>Không có quyền truy cập</h1>
+  <p class="muted">Tài khoản <b>{{ auth.username() }}</b> ({{ auth.roles().join(', ') || 'không có vai trò' }}) không được mở màn hình này.</p>
+  <button class="btn" type="button" (click)="auth.logout()">Đăng nhập tài khoản khác</button>
+</section>

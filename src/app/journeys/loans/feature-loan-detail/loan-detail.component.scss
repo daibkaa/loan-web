@@ -1,0 +1,22 @@
+/* Chi tiet ho so: hop xac nhan huy, thong tin, timeline */
+.id { font-size: 20px; margin: var(--s-1) 0 var(--s-2); }
+.head-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.note { padding: var(--s-3) var(--s-4); margin-bottom: var(--s-4); border-radius: var(--r-sm); }
+.note-danger { background: var(--c-danger-soft); color: #7f1d1d; border: 1px solid #fecaca; }
+.confirm { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; padding: var(--s-4); margin-bottom: var(--s-4); border: 1px solid #fecaca; border-radius: var(--r-md); background: var(--c-surface); box-shadow: var(--shadow); }
+.confirm-title { font-weight: 600; }
+.confirm-actions { display: flex; gap: var(--s-2); }
+.detail-grid { display: grid; grid-template-columns: 3fr 2fr; gap: var(--s-4); align-items: start; }
+@media (max-width: 860px) { .detail-grid { grid-template-columns: 1fr; } }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4) var(--s-5); margin: 0; }
+.kv .wide { grid-column: 1 / -1; }
+.kv dt { font-size: 13px; color: var(--c-text-3); margin-bottom: 2px; }
+.kv dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.amount { font-size: 22px; font-weight: 600 !important; font-variant-numeric: tabular-nums; }
+.amount span { font-size: 14px; color: var(--c-text-3); font-weight: 500; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { position: relative; display: flex; gap: var(--s-3); padding-bottom: var(--s-4); }
+.timeline li:not(:last-child)::before { content: ''; position: absolute; left: 11px; top: 26px; bottom: 0; width: 2px; background: var(--c-border); }
+.tl-step { flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text-3); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.timeline li.current .tl-step { border-color: var(--c-primary); background: var(--c-primary); color: var(--c-on-primary); }
+.timeline time { display: block; font-size: 13px; color: var(--c-text-3); font-variant-numeric: tabular-nums; }

@@ -1,0 +1,16 @@
+/* Hang cho duyet: bang dung chung (styles.scss) + khung quyet dinh ngay duoi dong */
+tr.selected td { background: var(--c-primary-soft); }
+tr.decide td { padding: 0; background: #fafbfd; }
+tr.decide:hover { background: transparent; }
+.decide-box { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: var(--s-5); padding: var(--s-4) var(--s-5); border-left: 3px solid var(--c-primary); }
+.decide-box.reject { border-left-color: var(--c-danger); }
+.decide-box h3 { margin: 0 0 var(--s-1); font-size: 15px; font-weight: 600; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--s-4); margin: var(--s-3) 0 0; font-size: 14px; }
+.facts dt { color: var(--c-text-3); }
+.facts dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.decide-form { display: flex; flex-direction: column; gap: var(--s-3); }
+.decide-form label { font-weight: 500; font-size: 14px; }
+.decide-form textarea { min-height: 88px; font-size: 15px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.warn { font-size: 13px; color: var(--c-text-3); }
+@media (max-width: 760px) { .decide-box { grid-template-columns: 1fr; } }

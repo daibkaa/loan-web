@@ -1,0 +1,64 @@
+<header class="page-head">
+  <div>
+    <h1>Hồ sơ của tôi</h1>
+    <p class="subtitle">Theo dõi trạng thái các hồ sơ vay đã gửi.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/loans/new"><app-icon name="plus" [size]="18" />Gửi hồ sơ mới</a>
+</header>
+
+<section class="card">
+  <div class="toolbar">
+    <label class="inline-field">
+      <span>Trạng thái</span>
+      <select [(ngModel)]="status" (ngModelChange)="filter()">
+        <option [ngValue]="undefined">Tất cả</option>
+        @for (s of statuses; track s) { <option [ngValue]="s">{{ label[s] }}</option> }
+      </select>
+    </label>
+    @if (data(); as d) { <span class="spacer"></span><span class="count">{{ d.page.totalElements }} hồ sơ</span> }
+  </div>
+
+  @if (error(); as e) {
+    <div class="card-pad">
+      @if (!e.handledGlobally) { <app-error-alert [error]="e" /> } @else { <p class="muted">Không tải được danh sách hồ sơ.</p> }
+      <button class="btn" (click)="load(page)"><app-icon name="refresh" [size]="18" />Thử lại</button>
+    </div>
+  }
+  @else if (loading() && !data()) {
+    <div class="skeleton-list" aria-busy="true" aria-label="Đang tải">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton-row"></div> }
+    </div>
+  } @else if (data(); as d) {
+    @if (d.items.length === 0) {
+      <div class="empty">
+        <app-icon name="file" [size]="40" />
+        <h2>{{ status ? 'Không có hồ sơ ở trạng thái này' : 'Bạn chưa có hồ sơ nào' }}</h2>
+        <p class="muted">Gửi hồ sơ vay đầu tiên, kết quả đánh giá sẽ có sau vài phút.</p>
+        <a class="btn btn-primary" routerLink="/loans/new">Gửi hồ sơ</a>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th scope="col">Hồ sơ</th><th scope="col" class="num">Số tiền (VND)</th><th scope="col">Kỳ hạn</th><th scope="col">Trạng thái</th><th scope="col">Ngày gửi</th><th class="shrink"><span class="sr-only">Mở</span></th></tr></thead>
+          <tbody>
+            @for (l of d.items; track l.loanId) {
+              <tr>
+                <td><a class="id-cell" [title]="l.loanId" [routerLink]="['/loans', l.loanId]">{{ l.loanId | shortId }}</a></td>
+                <td class="num strong">{{ l.amount | number }}</td>
+                <td>{{ l.termMonths }} tháng</td>
+                <td><app-status-badge [status]="l.status" /></td>
+                <td>{{ l.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td class="shrink">
+                  <a class="row-link" [routerLink]="['/loans', l.loanId]" [attr.aria-label]="'Xem chi tiết hồ sơ ' + l.loanId">
+                    Chi tiết <app-icon name="chevronRight" [size]="15" />
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pager [page]="d.page.page" [size]="size" [total]="d.page.totalElements" [disabled]="loading()" (pageChange)="load($event)" />
+    }
+  }
+</section>
